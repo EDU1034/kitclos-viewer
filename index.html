@@ -176,9 +176,19 @@ if (!k || !/^[a-z0-9-]{6,80}$/.test(k)) {
       let light = "noon", idx = 0, zoom = 1, panX = 0, panY = 0, touched = false;
       const url = (m, i) => SUPA + k + "-f" + m + "-" + i + ".jpg";
       const set = m => cache[m] || (cache[m] = new Array(N).fill(null));
+      // links novos: as 24 imagens de cada luz vêm num pacote só (KCFR + tamanhos + JPGs)
+      const packs = {};
+      const getPack = m => packs[m] || (packs[m] = fetch(SUPA + k + "-f" + m + ".bin").then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(buf => {
+        const dv = new DataView(buf);
+        if (String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)) !== "KCFR") throw 0;
+        const n = dv.getUint32(4, true); let off = 8 + 4 * n; const urls = [];
+        for (let i = 0; i < n; i++) { const len = dv.getUint32(8 + 4 * i, true); urls.push(URL.createObjectURL(new Blob([new Uint8Array(buf, off, len)], { type: "image/jpeg" }))); off += len; }
+        return urls;
+      }));
       const load = (m, i) => {
         const c = set(m); if (c[i]) return c[i];
-        const im = new Image(); im.decoding = "async"; im.src = url(m, i); im.ok = false;
+        const im = new Image(); im.decoding = "async"; im.ok = false;
+        if (FR.pack) getPack(m).then(u => { if (u[i]) im.src = u[i]; }).catch(() => {}); else im.src = url(m, i);
         im.onload = () => { im.ok = true; if (m === light) { progress(); if (i === idx || !img.src) show(); } };
         c[i] = im; return im;
       };
