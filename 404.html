@@ -64,6 +64,16 @@
 .light{flex-wrap:wrap;max-width:calc(100% - 84px)}
 .light .pbtn{flex:1 1 auto;margin-left:4px;background:linear-gradient(135deg,#4FB0FF,#2F66D6);color:#fff;box-shadow:0 2px 10px rgba(47,102,214,.45)}
 @media (max-width:600px){.hint{display:none}.light button{padding:8px 9px;font-size:13px}.light .pbtn{margin-left:0}}
+.tt{position:absolute;inset:0;z-index:2;background:#0A1220;touch-action:none;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none}
+.tt.drag{cursor:grabbing}
+.tt img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:50% 50%}
+.ttbar{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;z-index:4;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 24px)}
+.ttbar button{border:1px solid rgba(255,255,255,.2);border-radius:24px;padding:12px 18px;background:rgba(10,18,32,.85);color:#EAF2FA;font:600 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.ttbar button.go{background:linear-gradient(135deg,#4FB0FF,#2F66D6);border:0;color:#fff}
+.tthint{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:3;background:rgba(10,18,32,.7);color:#EAF2FA;font:500 13px system-ui,sans-serif;padding:7px 12px;border-radius:999px;transition:opacity .6s}
+.ttload{position:absolute;left:0;bottom:0;height:3px;background:#4FB0FF;z-index:4;transition:width .3s,opacity .6s}
+.back3d{position:absolute;left:50%;transform:translateX(-50%);bottom:140px;z-index:5;display:none;border:0;border-radius:24px;padding:12px 20px;background:linear-gradient(135deg,#4FB0FF,#2F66D6);color:#fff;font:600 15px system-ui,sans-serif}
+@media (max-width:600px){.tthint{top:auto;bottom:74px}}
 .in360{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;z-index:5;border:0;border-radius:24px;padding:12px 20px;background:rgba(10,18,32,.85);border:1px solid rgba(255,255,255,.2);color:#EAF2FA;font:600 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 </style>
 </head>
@@ -83,21 +93,21 @@ const k = new URLSearchParams(location.search).get("k") || decodeURIComponent(lo
 const $ = id => document.getElementById(id);
 // textos da página em inglês (padrão), espanhol e português: vem do app ("lang") ou do idioma do celular
 const TX = {
-  en: { loading: "Loading the project…", load2: "Loading…", bad: "Invalid link", badMsg: "Ask your designer for a new link.", your: "Your project", proj: "Project",
+  en: { ttDrag: "Drag to turn the kitchen", ttFree: "🧊 Free 3D", ttBack: "↩ Back to the photo view", loading: "Loading the project…", load2: "Loading…", bad: "Invalid link", badMsg: "Ask your designer for a new link.", your: "Your project", proj: "Project",
         turn: "Turn with one finger · zoom with two", morning: "Morning", noon: "Noon", afternoon: "Afternoon", night: "Night", ar: "See it in your home", arGo: "Ready — tap to open the camera", coach: "Point the phone at the <b>floor</b> and move it slowly from side to side.<br><br>When it appears, <b>drag</b> with one finger to move it and <b>rotate</b> with two.",
         hint: "Drag to rotate · two fingers to zoom", top: "Top view", front: "Front view", full: "Full screen", inside: "Stand inside (360°)", outside: "Back to outside",
         howT: "See it in your home (augmented reality)", how1: "Tap <b>See it in your home</b>.", how2: "Stand in the room and point the camera at the <b>floor</b>.",
         how3: "Move the phone slowly until the project appears at real size.", how4: "Drag it into place and walk around it.",
         qr: "Point your phone camera<br>to see it in your home", arFail: "Augmented reality couldn't open on this device. Update Google Play Services for AR (Android) or use Safari (iPhone).",
         err: "This project couldn't be opened. The link may have expired.", gal: "🖼 Photos", galNote: "realistic illustration made by AI · the 3D shows the exact design", photo: "📸 Realistic photo", photoBusy: "Developing the photo…", photoDone: "Photo ready", photoSave: "Save photo", photoBack: "Back to 3D", photoFail: "This device can't make the realistic photo. Try on a computer or a newer phone.", alt: "3D project" },
-  es: { loading: "Cargando el proyecto…", load2: "Cargando…", bad: "Enlace inválido", badMsg: "Pide un enlace nuevo a tu diseñador.", your: "Tu proyecto", proj: "Proyecto",
+  es: { ttDrag: "Arrastra para girar la cocina", ttFree: "🧊 3D libre", ttBack: "↩ Volver a la vista de fotos", loading: "Cargando el proyecto…", load2: "Cargando…", bad: "Enlace inválido", badMsg: "Pide un enlace nuevo a tu diseñador.", your: "Tu proyecto", proj: "Proyecto",
         turn: "Gira con un dedo · zoom con dos", morning: "Mañana", noon: "Mediodía", afternoon: "Tarde", night: "Noche", ar: "Ver en tu casa", arGo: "Listo — toca para abrir la cámara", coach: "Apunta el celular al <b>piso</b> y muévelo despacio de un lado a otro.<br><br>Cuando aparezca, <b>arrastra</b> con un dedo para moverlo y <b>gira</b> con dos.",
         hint: "Arrastra para girar · dos dedos para zoom", top: "Vista superior", front: "De frente", full: "Pantalla completa", inside: "Estar adentro (360°)", outside: "Volver afuera",
         howT: "Ver en tu casa (realidad aumentada)", how1: "Toca <b>Ver en tu casa</b>.", how2: "Párate en el espacio y apunta la cámara al <b>piso</b>.",
         how3: "Mueve el celular despacio hasta que el proyecto aparezca en tamaño real.", how4: "Arrástralo a su lugar y camina alrededor.",
         qr: "Apunta la cámara del celular<br>para verlo en tu casa", arFail: "No se pudo abrir la realidad aumentada en este dispositivo. Actualiza Google Play Services para RA (Android) o usa Safari (iPhone).",
         err: "No se pudo abrir este proyecto. El enlace puede haber vencido.", gal: "🖼 Fotos", galNote: "ilustración realista hecha por IA · el 3D muestra el proyecto exacto", photo: "📸 Foto realista", photoBusy: "Revelando la foto…", photoDone: "Foto lista", photoSave: "Guardar foto", photoBack: "Volver al 3D", photoFail: "Este aparato no logra hacer la foto realista. Prueba en una computadora o un celular más nuevo.", alt: "Proyecto en 3D" },
-  pt: { loading: "Carregando o projeto…", load2: "Carregando…", bad: "Link inválido", badMsg: "Peça um link novo ao seu projetista.", your: "Seu projeto", proj: "Projeto",
+  pt: { ttDrag: "Arraste para girar a cozinha", ttFree: "🧊 3D livre", ttBack: "↩ Voltar para a vista com fotos", loading: "Carregando o projeto…", load2: "Carregando…", bad: "Link inválido", badMsg: "Peça um link novo ao seu projetista.", your: "Seu projeto", proj: "Projeto",
         turn: "Gire com um dedo · zoom com dois", morning: "Manhã", noon: "Meio-dia", afternoon: "Tarde", night: "Noite", ar: "Ver na sua casa", arGo: "Pronto — toque para abrir a câmera", coach: "Aponte o celular para o <b>chão</b> e mova devagar de um lado para o outro.<br><br>Quando aparecer, <b>arraste</b> com um dedo para mudar de lugar e <b>gire</b> com dois.",
         hint: "Arraste para girar · dois dedos para zoom", top: "Vista de cima", front: "De frente", full: "Tela cheia", inside: "Ficar dentro (360°)", outside: "Voltar para fora",
         howT: "Ver na sua casa (realidade aumentada)", how1: "Toque em <b>Ver na sua casa</b>.", how2: "Fique em pé no ambiente e aponte a câmera para o <b>chão</b>.",
@@ -151,6 +161,81 @@ if (!k || !/^[a-z0-9-]{6,80}$/.test(k)) {
       '<li>' + L.how3 + '</li><li>' + L.how4 + '</li></ol></div>' +
       '<div class="qr" id="qr"><div id="qrc"></div>' + L.qr + '</div>';
     const mv = document.querySelector("model-viewer");
+    // ---- Vista com as imagens do próprio app (links feitos no Windows): a cozinha desenhada pelo 3D do app,
+    // em 24 posições à volta, nas 4 luzes. Arrastar gira; dois dedos / roda do mouse dão zoom.
+    const FR = info.frames && info.frames.n > 0 && Array.isArray(info.frames.lights) ? info.frames : null;
+    let tt = null;
+    if (FR) {
+      const N = FR.n, box = document.createElement("div");
+      box.className = "tt"; box.id = "tt";
+      box.innerHTML = '<img id="ttImg" alt="' + esc(L.alt) + '"><div class="tthint" id="ttHint">' + L.ttDrag + '</div><div class="ttload" id="ttLoad" style="width:0"></div>' +
+        '<div class="ttbar"><button id="ttFree">' + L.ttFree + '</button><button id="ttAr" class="go">' + L.ar + '</button></div>';
+      $("stage").appendChild(box);
+      const back = document.createElement("button"); back.className = "back3d"; back.id = "back3d"; back.textContent = L.ttBack; $("stage").appendChild(back);
+      const img = $("ttImg"), cache = {};
+      let light = "noon", idx = 0, zoom = 1, panX = 0, panY = 0, touched = false;
+      const url = (m, i) => SUPA + k + "-f" + m + "-" + i + ".jpg";
+      const set = m => cache[m] || (cache[m] = new Array(N).fill(null));
+      const load = (m, i) => {
+        const c = set(m); if (c[i]) return c[i];
+        const im = new Image(); im.decoding = "async"; im.src = url(m, i); im.ok = false;
+        im.onload = () => { im.ok = true; if (m === light) { progress(); if (i === idx || !img.src) show(); } };
+        c[i] = im; return im;
+      };
+      const progress = () => {
+        const c = set(light), n = c.filter(x => x && x.ok).length, bar = $("ttLoad");
+        bar.style.width = (100 * n / N) + "%"; bar.style.opacity = n >= N ? "0" : "1";
+      };
+      // baixa primeiro as vistas perto da atual, depois o resto
+      const preload = m => { for (let d = 0; d <= N / 2; d++) { load(m, (idx + d) % N); load(m, (idx - d + N) % N); } };
+      const nearestOk = () => { const c = set(light); for (let d = 0; d <= N / 2; d++) for (const j of [(idx + d) % N, (idx - d + N) % N]) if (c[j] && c[j].ok) return c[j]; return null; };
+      const show = () => { const im = nearestOk(); if (im && img.src !== im.src) img.src = im.src; img.style.transform = "translate(" + panX + "px," + panY + "px) scale(" + zoom + ")"; };
+      const step = d => { idx = ((idx + d) % N + N) % N; show(); };
+      tt = {
+        setLight: m => { if (!FR.lights.includes(m)) return; light = m; preload(m); progress(); show(); },
+        hide: () => { box.style.display = "none"; back.style.display = "block"; $("b360").style.display = ""; document.querySelector(".tools").style.display = ""; },
+        showAgain: () => { box.style.display = ""; back.style.display = "none"; $("b360").style.display = "none"; document.querySelector(".tools").style.display = "none"; },
+      };
+      $("b360").style.display = "none"; document.querySelector(".tools").style.display = "none";
+      preload("noon"); show();
+      // depois que a luz atual carregou, baixa as outras luzes aos poucos (troca na hora)
+      setTimeout(() => FR.lights.forEach(m => { if (m !== light) preload(m); }), 4000);
+      // gira sozinho devagar até a pessoa tocar
+      const auto = setInterval(() => { if (touched) { clearInterval(auto); return; } const c = set(light); if (c.every(x => x && x.ok)) step(1); }, 220);
+      // arrastar = girar; com zoom, arrastar = mover a imagem
+      let pts = new Map(), lastX = 0, lastY = 0, acc = 0, pinch0 = 0, zoom0 = 1;
+      const hideHint = () => { if (!touched) { touched = true; $("ttHint").style.opacity = "0"; } };
+      box.addEventListener("pointerdown", e => {
+        if (e.target.closest("button")) return;
+        box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); hideHint();
+        lastX = e.clientX; lastY = e.clientY; box.classList.add("drag");
+        if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom0 = zoom; }
+      });
+      box.addEventListener("pointermove", e => {
+        if (!pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 2) {
+          const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+          if (pinch0 > 0) { zoom = Math.max(1, Math.min(3, zoom0 * d / pinch0)); if (zoom === 1) { panX = panY = 0; } show(); }
+          return;
+        }
+        const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+        if (zoom > 1.02) { panX += dx; panY += dy; show(); return; }
+        const ppf = Math.max(12, box.clientWidth * 1.1 / N);
+        acc += dx; while (acc > ppf) { step(-1); acc -= ppf; } while (acc < -ppf) { step(1); acc += ppf; }
+      });
+      const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; if (!pts.size) box.classList.remove("drag"); };
+      box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
+      box.addEventListener("wheel", e => { e.preventDefault(); hideHint(); zoom = Math.max(1, Math.min(3, zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); if (zoom === 1) panX = panY = 0; show(); }, { passive: false });
+      box.addEventListener("dblclick", () => { zoom = zoom > 1 ? 1 : 2; panX = panY = 0; show(); });
+      document.addEventListener("keydown", e => { if (box.style.display === "none") return; if (e.key === "ArrowLeft") { hideHint(); step(-1); } if (e.key === "ArrowRight") { hideHint(); step(1); } });
+      $("ttFree").onclick = () => tt.hide();
+      back.onclick = () => tt.showAgain();
+      // realidade aumentada: vai para o 3D e usa o botão dele (o celular pede o toque direto para abrir a câmera)
+      $("ttAr").onclick = () => { tt.hide(); const b = mv.querySelector('button[slot="ar-button"]'); if (b) b.click(); };
+      // computador sem realidade aumentada: o botão "ver na sua casa" não faz sentido
+      mv.addEventListener("load", () => { if (!mv.canActivateAR) $("ttAr").style.display = "none"; }, { once: true });
+    }
     // como no app: a parede que fica entre a câmera e a cozinha some, para ver a ilha e os gabinetes
     (() => {
       let walls = null, sc = null, last = "";
@@ -329,7 +414,7 @@ if (!k || !/^[a-z0-9-]{6,80}$/.test(k)) {
       } catch (e) { console.warn("sol", e); }
     });
     const apply = (m) => {
-      cur = m; const v = LIGHT[m]; setSun(m);
+      cur = m; const v = LIGHT[m]; setSun(m); if (tt) tt.setLight(m);
       if (lamps) { lamps.visible = m === "night"; sun && sun.sc.queueRender && sun.sc.queueRender(); }
       mv.exposure = v.exp * kExp * (sun && SUN[m].i > 0 ? 0.88 : 1); mv.shadowIntensity = Math.min(2, v.sh * (bright ? 1.3 : 1)); mv.shadowSoftness = v.soft;
       mv.style.filter = bright ? v.f.replace(/brightness\(([\d.]+)\)/, (_, x) => "brightness(" + Math.min(0.97, +x) + ")") : v.f;
